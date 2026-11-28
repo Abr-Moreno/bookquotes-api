@@ -86,13 +86,40 @@ const createQuote = async (req, res) => {
   schema: { $ref: '#/definitions/Quote' }
 	
 } */
-	const quote = {
-		bookId: req.body.bookId,
-		quote: req.body.quote,
-		context: req.body.context,
-		topicIds: req.body.topicIds,
-	}
+
 	try {
+		const bookId = new ObjectId(req.body.bookId)
+		const book = await mongodb
+			.getDb()
+			.collection('Books')
+			.findOne({ _id: bookId })
+		if (!book) {
+			return res
+				.status(400)
+				.json({ message: 'bookId must reference an existing book.' })
+		}
+		const topicIds = req.body.topicIds?.map((id) => new ObjectId(id))
+
+		if (topicIds?.length) {
+			const matchingTopics = await mongodb
+				.getDb()
+				.collection('Topics')
+				.countDocuments({ _id: { $in: topicIds } })
+
+			if (matchingTopics !== topicIds.length) {
+				return res.status(400).json({
+					error: 'Every topicId must reference an existing topic.',
+				})
+			}
+		}
+		const quote = {
+			bookId,
+			quote: req.body.quote,
+			context: req.body.context,
+		}
+		if (topicIds !== undefined) {
+			quote.topicIds = topicIds
+		}
 		const response = await mongodb.getDb().collection('Quotes').insertOne(quote)
 
 		if (!response.acknowledged) {
@@ -119,27 +146,50 @@ const updateQuote = async (req, res) => {
   schema: { $ref: '#/definitions/Quote' }
 	
 } */
-	const validationError = validateQuote(req.body)
-	if (validationError) {
-		return res.status(400).json({ error: validationError })
-	}
+
 	if (!ObjectId.isValid(req.params.id)) {
 		return res.status(400).json({
 			error: 'Invalid quote ID. Use a 24-character hexadecimal MongoDB ID.',
 		})
 	}
-	const userId = new ObjectId(req.params.id)
-	const quote = {
-		bookId: req.body.bookId,
-		quote: req.body.quote,
-		context: req.body.context,
-		topicIds: req.body.topicIds,
-	}
+	const quoteId = new ObjectId(req.params.id)
+
 	try {
+		const bookId = new ObjectId(req.body.bookId)
+		const book = await mongodb
+			.getDb()
+			.collection('Books')
+			.findOne({ _id: bookId })
+		if (!book) {
+			return res
+				.status(400)
+				.json({ message: 'bookId must reference an existing book.' })
+		}
+		const topicIds = req.body.topicIds?.map((id) => new ObjectId(id))
+
+		if (topicIds?.length) {
+			const matchingTopics = await mongodb
+				.getDb()
+				.collection('Topics')
+				.countDocuments({ _id: { $in: topicIds } })
+
+			if (matchingTopics !== topicIds.length) {
+				return res.status(400).json({
+					error: 'Every topicId must reference an existing topic.',
+				})
+			}
+		}
+		const quote = {
+			...req.body,
+			bookId,
+		}
+		if (topicIds !== undefined) {
+			quote.topicIds = topicIds
+		}
 		const result = await mongodb
 			.getDb()
 			.collection('Quotes')
-			.updateOne({ _id: userId }, { $set: quote })
+			.updateOne({ _id: quoteId }, { $set: quote })
 
 		if (result.matchedCount === 0) {
 			return res.status(404).json({ message: 'Quote not found' })
@@ -158,11 +208,11 @@ const updateQuote = async (req, res) => {
 }
 
 const deleteQuote = async (req, res) => {
-	const userId = new ObjectId(req.params.id)
+	const quoteId = new ObjectId(req.params.id)
 	const result = await mongodb
 		.getDb()
 		.collection('Quotes')
-		.deleteOne({ _id: userId })
+		.deleteOne({ _id: quoteId })
 	if (result.deletedCount === 0) {
 		return res.status(404).json({ message: 'Quote not found' })
 	}
