@@ -42,6 +42,49 @@ app.use('/topics', topicsRoutes);
 app.use('/api-docs', swaggerRoute);
 
 
+/* ==========================================
+   404 - Unknown routes
+========================================== */
+app.use((req, res) => {
+    res.status(404).json({
+        error: 'Route not found.'
+    });
+});
+
+/* ==========================================
+   Centralized error handling
+========================================== */
+app.use((err, req, res, next) => {
+    console.error('API Error:', err);
+
+    // Let Express handle responses already started.
+    if (res.headersSent) {
+        return next(err);
+    }
+
+    let status = err.status || err.statusCode || 500;
+
+    // MongoDB document validation failure
+    if (err.code === 121) {
+        status = 400;
+    }
+
+    if (!Number.isInteger(status) ||
+        status < 400 || status > 599) {
+        status = 500;
+    }
+
+    res.status(status).json({
+        error: status === 500
+            ? 'Internal server error.'
+            : err.code === 121
+                ? 'Document failed database validation.'
+                : err.message || 'Request failed.'
+    });
+});
+
+
+
 // Use either the port provided by the production environment, or 3000 locally.
 const PORT = process.env.PORT || 3000;
 

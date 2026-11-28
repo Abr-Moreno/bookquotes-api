@@ -28,6 +28,9 @@ const validateAuthor = require('../middleware/validateAuthor');
 // Creates a router object to define authors routes
 const router = express.Router();
 
+const preventDelete = require('../middleware/preventDependentDelete');
+
+
 /*=======================================================================
   ROUTES --> GET: all, GET: by ID, POST, PUT, DELETE
 ========================================================================*/
@@ -45,7 +48,14 @@ router.post('/', validateAuthor, authorsController.createAuthor);
 router.put('/:id', validateId, validateAuthor, authorsController.updateAuthor);
 
 // DELETE an author (by ID)
-router.delete('/:id', validateId, authorsController.deleteAuthor);
+router.delete(
+    '/:id',
+    validateId,
+    preventDelete('Authors', [
+        { collection: 'Books', field: 'authorId' }
+    ]),
+    authorsController.deleteAuthor
+);
 
 
 // Export authors router to be used in server.js
