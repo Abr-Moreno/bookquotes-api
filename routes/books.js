@@ -28,6 +28,8 @@ const validateBook = require('../middleware/validateBook');
 // Creates a router object to define books routes
 const router = express.Router();
 
+const preventDelete = require('../middleware/preventDependentDelete');
+
 /*=======================================================================
   ROUTES --> GET: all, GET: by ID, POST, PUT, DELETE
 ========================================================================*/
@@ -45,7 +47,15 @@ router.post('/', validateBook, booksController.createBook);
 router.put('/:id', validateId, validateBook, booksController.updateBook);
 
 // DELETE a book (by ID)
-router.delete('/:id', validateId, booksController.deleteBook);
+router.delete(
+    '/:id',
+    validateId,
+    preventDelete('Books', [
+        { collection: 'Quotes', field: 'bookId' }
+    ]),
+    booksController.deleteBook
+);
+
 
 
 // Export books router to be used in server.js
