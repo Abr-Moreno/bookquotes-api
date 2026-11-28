@@ -29,20 +29,46 @@ const createAuthor = async (req, res) => {
   schema: { $ref: '#/definitions/Author' }
 	
 } */
-	const author = {
-		name: req.body.name,
-		birthplace: req.body.birthplace,
-		birthDate: req.body.birthDate,
-		deathDate: req.body.deathDate,
-		topicIds: req.body.topicIds,
-	}
-	const response = await mongodb.getDb().collection('authors').insertOne(author)
-	if (response.acknowledged) {
-		res.status(201).json(response)
-	} else {
-		res
-			.status(500)
-			.json(response.error || 'Some error occurred while creating the author.')
+	try {
+		const topicIds = req.body.topicIds?.map((id) => new ObjectId(id))
+
+		if (topicIds?.length) {
+			const matchingTopics = await mongodb
+				.getDb()
+				.collection('Topics')
+				.countDocuments({ _id: { $in: topicIds } })
+
+			if (matchingTopics !== topicIds.length) {
+				return res.status(400).json({
+					error: 'Every topicId must reference an existing topic.',
+				})
+			}
+		}
+
+		const author = {
+			name: req.body.name,
+			birthplace: req.body.birthplace,
+			birthDate: req.body.birthDate,
+			deathDate: req.body.deathDate,
+		}
+		if (topicIds !== undefined) {
+			author.topicIds = topicIds
+		}
+		const response = await mongodb
+			.getDb()
+			.collection('Authors')
+			.insertOne(author)
+
+		if (!response.acknowledged) {
+			return res.status(500).json({ error: 'Unable to create the author.' })
+		}
+		return res.status(201).json(response)
+	} catch (error) {
+		console.error('Error creating author:', error)
+
+		return res.status(500).json({
+			error: 'An unexpected error occurred while creating the author.',
+		})
 	}
 }
 
@@ -54,23 +80,48 @@ const updateAuthor = async (req, res) => {
   schema: { $ref: '#/definitions/Author' }
 	
 } */
-	const userId = new ObjectId(req.params.id)
-	const author = req.body
-	const result = await mongodb
-		.getDb()
-		.collection('authors')
-		.updateOne({ _id: userId }, { $set: author })
-	if (result.matchedCount === 0) {
-		return res.status(404).json({ message: 'Author not found' })
+	try {
+		const userId = new ObjectId(req.params.id)
+		const topicIds = req.body.topicIds?.map((id) => new ObjectId(id))
+
+		if (topicIds?.length) {
+			const matchingTopics = await mongodb
+				.getDb()
+				.collection('Topics')
+				.countDocuments({ _id: { $in: topicIds } })
+
+			if (matchingTopics !== topicIds.length) {
+				return res.status(400).json({
+					error: 'Every topicId must reference an existing topic.',
+				})
+			}
+		}
+		const author = req.body
+		if (topicIds !== undefined) {
+			author.topicIds = topicIds
+		}
+		const result = await mongodb
+			.getDb()
+			.collection('Authors')
+			.updateOne({ _id: userId }, { $set: author })
+		if (result.matchedCount === 0) {
+			return res.status(404).json({ message: 'Author not found' })
+		}
+		res.status(200).json({ message: 'Author updated successfully' })
+	} catch (error) {
+		console.error('Error updating author:', error)
+
+		return res.status(500).json({
+			error: 'An unexpected error occurred while updating the author.',
+		})
 	}
-	res.status(200).json({ message: 'Author updated successfully' })
 }
 
 const deleteAuthor = async (req, res) => {
 	const userId = new ObjectId(req.params.id)
 	const result = await mongodb
 		.getDb()
-		.collection('authors')
+		.collection('Authors')
 		.deleteOne({ _id: userId })
 	if (result.deletedCount === 0) {
 		return res.status(404).json({ message: 'Author not found' })
