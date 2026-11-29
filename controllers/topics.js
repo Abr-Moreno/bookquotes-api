@@ -17,15 +17,11 @@ const getAllTopics = async (req, res, next) => {
 
 		return res.status(200).json(topics)
 	} catch (error) {
-		console.error('Error fetching topics:', error)
-
-		return res.status(500).json({
-			error: 'An unexpected error occurred while fetching topics.',
-		})
+		return next(error)
 	}
 }
 
-const getTopicById = async (req, res) => {
+const getTopicById = async (req, res, next) => {
 	/*
 	#swagger.parameters['id'] = {
 		in: 'path',
@@ -43,7 +39,7 @@ const getTopicById = async (req, res) => {
 	}
 	#swagger.responses[404] = {
 		description: 'Topic not found.',
-		schema: { $ref: '#/definitions/Message' }
+		schema: { $ref: '#/definitions/Error' }
 	}
 	#swagger.responses[500] = {
 		description: 'Unexpected database or server error.',
@@ -65,20 +61,16 @@ const getTopicById = async (req, res) => {
 			.findOne({ _id: new ObjectId(id) })
 
 		if (!topic) {
-			return res.status(404).json({ message: 'Topic not found' })
+			return res.status(404).json({ error: 'Topic not found' })
 		}
 
 		return res.status(200).json(topic)
 	} catch (error) {
-		console.error('Error fetching topic:', error)
-
-		return res.status(500).json({
-			error: 'An unexpected error occurred while fetching the topic.',
-		})
+		return next(error)
 	}
 }
 
-const createTopic = async (req, res) => {
+const createTopic = async (req, res, next) => {
 	/* #swagger.parameters['body'] = {
   in: 'body',
   required: true,
@@ -86,21 +78,23 @@ const createTopic = async (req, res) => {
   schema: { $ref: '#/definitions/Topic' }
 	
 } */
-	const topic = {
-		name: req.body.name,
-		definition: req.body.definition,
-	}
-	const response = await mongodb.getDb().collection('Topics').insertOne(topic)
-	if (response.acknowledged) {
-		res.status(201).json(response)
-	} else {
-		res
-			.status(500)
-			.json(response.error || 'Some error occurred while creating the topic.')
+	try {
+		const topic = {
+			name: req.body.name,
+			definition: req.body.definition,
+		}
+		const response = await mongodb.getDb().collection('Topics').insertOne(topic)
+		if (!response.acknowledged) {
+			res.status(500).json({ error: 'Unable to create the topic.' })
+		} else {
+			res.status(201).json(response)
+		}
+	} catch (error) {
+		return next(error)
 	}
 }
 
-const updateTopic = async (req, res) => {
+const updateTopic = async (req, res, next) => {
 	/* #swagger.parameters['body'] = {
   in: 'body',
   required: true,
@@ -108,28 +102,37 @@ const updateTopic = async (req, res) => {
   schema: { $ref: '#/definitions/Topic' }
 	
 } */
-	const userId = new ObjectId(req.params.id)
-	const topic = req.body
-	const result = await mongodb
-		.getDb()
-		.collection('Topics')
-		.updateOne({ _id: userId }, { $set: topic })
-	if (result.matchedCount === 0) {
-		return res.status(404).json({ message: 'Topic not found' })
+	try {
+		const userId = new ObjectId(req.params.id)
+
+		const topic = req.body
+		const result = await mongodb
+			.getDb()
+			.collection('Topics')
+			.updateOne({ _id: userId }, { $set: topic })
+		if (result.matchedCount === 0) {
+			return res.status(404).json({ error: 'Topic not found' })
+		}
+		res.status(200).json({ message: 'Topic updated successfully' })
+	} catch (error) {
+		return next(error)
 	}
-	res.status(200).json({ message: 'Topic updated successfully' })
 }
 
-const deleteTopic = async (req, res) => {
-	const userId = new ObjectId(req.params.id)
-	const result = await mongodb
-		.getDb()
-		.collection('Topics')
-		.deleteOne({ _id: userId })
-	if (result.deletedCount === 0) {
-		return res.status(404).json({ message: 'Topic not found' })
+const deleteTopic = async (req, res, next) => {
+	try {
+		const userId = new ObjectId(req.params.id)
+		const result = await mongodb
+			.getDb()
+			.collection('Topics')
+			.deleteOne({ _id: userId })
+		if (result.deletedCount === 0) {
+			return res.status(404).json({ error: 'Topic not found' })
+		}
+		res.status(200).json({ message: 'Topic deleted successfully' })
+	} catch (error) {
+		return next(error)
 	}
-	res.status(200).json({ message: 'Topic deleted successfully' })
 }
 
 module.exports = {
