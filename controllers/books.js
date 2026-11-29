@@ -2,90 +2,115 @@ const mongodb = require('../db/connect')
 const ObjectId = require('mongodb').ObjectId
 
 const getAllBooks = async (req, res, next) => {
-	const results = await mongodb.getDb().collection('Books').find()
-	results.toArray().then((lists) => {
-		res.setHeader('Content-Type', 'application/json')
-		res.status(200).json(lists)
-	})
-}
-
-const getBookById = async (req, res, next) => {
-	const bookId = new ObjectId(req.params.id)
-	const result = await mongodb.getDb().collection('Books').find({ _id: bookId })
-	result.toArray().then((lists) => {
-		res.setHeader('Content-Type', 'application/json')
-		res.status(200).json(lists[0])
-	})
-}
-
-const createBook = async (req, res) => {
-	/* #swagger.parameters['body'] = {
-  in: 'body',
-  required: true,
-  description: 'The book to create.',
-  schema: { $ref: '#/definitions/Book' }
-	
-} */
 	try {
-		const authorId = new ObjectId(req.body.authorId)
-		const author = await mongodb
-			.getDb()
-			.collection('Authors')
-			.findOne({ _id: authorId })
-		if (!author) {
-			return res
-				.status(400)
-				.json({ message: 'authorId must reference an existing author.' })
-		}
-		let topicId = req.body.topicId
-
-		if (req.body.topicId) {
-			topicId = new ObjectId(topicId)
-			const topic = await mongodb
-				.getDb()
-				.collection('Topics')
-				.findOne({ _id: topicId })
-			if (!topic) {
-				return res
-					.status(400)
-					.json({ message: 'topicId must reference an existing topic.' })
-			}
-		}
-		const book = {
-			authorId,
-			title: req.body.title,
-			publicationDate: req.body.publicationDate,
-			pageCount: req.body.pageCount,
-			description: req.body.description,
-			language: req.body.language,
-		}
-		if (topicId !== undefined) book.topicId = topicId
-
-		const response = await mongodb.getDb().collection('Books').insertOne(book)
-
-		if (!response.acknowledged) {
-			return res.status(500).json({
-				error: 'Unable to create the book.',
-			})
-		}
-		return res.status(201).json(response)
+		const books = await mongodb.getDb().collection('Books').find().toArray()
+		return res.status(200).json(books)
 	} catch (error) {
-		console.error('Error creating book:', error)
-
-		return res.status(500).json({
-			error: 'An unexpected error occurred while creating the book.',
-		})
+		return next(error)
 	}
 }
 
-const updateBook = async (req, res) => {
-	/* #swagger.parameters['body'] = {
-  in: 'body',
-  required: true,
-  description: 'The book to update.',
-  schema: { $ref: '#/definitions/Book' }
-	
-} */
+const getBookById = async (req, res, next) => {
+	try {
+		const bookId = new ObjectId(req.params.id)
+		const result = await mongodb
+			.getDb()
+			.collection('Books')
+			.findOne({ _id: bookId })
+
+		if (!result) {
+			return res.status(404).json({ error: 'Book not found.' })
+		}
+
+		return res.status(200).json(result)
+	} catch (error) {
+		return next(error)
+	}
+}
+
+const createBook = async (req, res, next) => {
+	/*
+	#swagger.parameters['body'] = {
+		in: 'body',
+		required: true,
+		description: 'The book to create.',
+		schema: { $ref: '#/definitions/Book' }
+	}
+	#swagger.responses[201] = {
+		description: 'Book created. Returns the MongoDB insert result.'
+	}
+	#swagger.responses[400] = {
+		description: 'Invalid book data or a referenced author or topic does not exist.',
+		schema: { $ref: '#/definitions/Error' }
+	}
+	#swagger.responses[500] = {
+		description: 'Unable to create the book or an unexpected server error.',
+		schema: { $ref: '#/definitions/Error' }
+	}
+	*/
+	try {
+		const db = mongodb.getDb()
+		const authorId = new ObjectId(req.body.authorId)
+		const author = await db.collection('Authors').findOne({ _id: authorId })
+
+		if (!author) {
+			return res.status(400).json({
+				error: 'authorId must reference an existing author.',
+			})
+		}
+
+		const book = { ...req.body, authorId }
+
+		if (req.body.topicId != null) {
+			const topicId = new ObjectId(req.body.topicId)
+			const topic = await db.collection('Topics').findOne({ _id: topicId })
+
+			if (!topic) {
+				return res.status(400).json({
+					error: 'topicId must reference an existing topic.',
+				})
+			}
+
+			book.topicId = topicId
+		}
+
+		const result = await db.collection('Books').insertOne(book)
+
+		if (!result.acknowledged) {
+			return res.status(500).json({ error: 'Unable to create the book.' })
+		}
+
+		return res.status(201).json(result)
+	} catch (error) {
+		return next(error)
+	}
+}
+
+const updateBook = async (req, res, next) => {
+	/*
+	#swagger.parameters['body'] = {
+		in: 'body',
+		required: true,
+		description: 'The book to update. Omit topicId to keep the current topic, or send null to clear it.',
+		schema: { $ref: '#/definitions/Book' }
+	}
+	#swagger.responses[200] = {
+		description: 'Book updated successfully.',
+		schema: { $ref: '#/definitions/Message' }
+	}
+	#swagger.responses[400] = {
+		description: 'Invalid book ID, invalid book data, or a referenced author or topic does not exist.',
+		schema: { $ref: '#/definitions/Error' }
+	}
+	#swagger.responses[404] = {
+		description: 'Book not found.',
+		schema: { $ref: '#/definitions/Error' }
+	}
+	#swagger.responses[500] = {
+		description: 'Unexpected database or server error.',
+		schema: { $ref: '#/definitions/Error' }
+	}
+	*/
 	const bookId = new ObjectId(req.params.id)
 	try {
 		const authorId = new ObjectId(req.body.authorId)
@@ -96,7 +121,7 @@ const updateBook = async (req, res) => {
 		if (!author) {
 			return res
 				.status(400)
-				.json({ message: 'authorId must reference an existing author.' })
+				.json({ error: 'authorId must reference an existing author.' })
 		}
 		const book = {
 			...req.body,
@@ -113,7 +138,7 @@ const updateBook = async (req, res) => {
 			if (!topic) {
 				return res
 					.status(400)
-					.json({ message: 'topicId must reference an existing topic.' })
+					.json({ error: 'topicId must reference an existing topic.' })
 			}
 		}
 		if (topicId !== undefined) book.topicId = topicId
@@ -123,28 +148,28 @@ const updateBook = async (req, res) => {
 			.collection('Books')
 			.updateOne({ _id: bookId }, { $set: book })
 		if (result.matchedCount === 0) {
-			return res.status(404).json({ message: 'Book not found' })
+			return res.status(404).json({ error: 'Book not found' })
 		}
 		res.status(200).json({ message: 'Book updated successfully' })
 	} catch (error) {
-		console.error('Error updating book:', error)
-
-		return res.status(500).json({
-			error: 'An unexpected error occurred while updating the book.',
-		})
+		return next(error)
 	}
 }
 
-const deleteBook = async (req, res) => {
-	const bookId = new ObjectId(req.params.id)
-	const result = await mongodb
-		.getDb()
-		.collection('Books')
-		.deleteOne({ _id: bookId })
-	if (result.deletedCount === 0) {
-		return res.status(404).json({ message: 'Book not found' })
+const deleteBook = async (req, res, next) => {
+	try {
+		const bookId = new ObjectId(req.params.id)
+		const result = await mongodb
+			.getDb()
+			.collection('Books')
+			.deleteOne({ _id: bookId })
+		if (result.deletedCount === 0) {
+			return res.status(404).json({ error: 'Book not found' })
+		}
+		res.status(200).json({ message: 'Book deleted successfully' })
+	} catch (error) {
+		return next(error)
 	}
-	res.status(200).json({ message: 'Book deleted successfully' })
 }
 
 module.exports = {

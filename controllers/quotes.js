@@ -1,7 +1,7 @@
 const mongodb = require('../db/connect')
 const ObjectId = require('mongodb').ObjectId
 
-const getAllQuotes = async (req, res) => {
+const getAllQuotes = async (req, res, next) => {
 	/*
 	#swagger.responses[200] = {
 		description: 'All quotes.',
@@ -17,15 +17,11 @@ const getAllQuotes = async (req, res) => {
 
 		return res.status(200).json(quotes)
 	} catch (error) {
-		console.error('Error fetching quotes:', error)
-
-		return res.status(500).json({
-			error: 'An unexpected error occurred while fetching quotes.',
-		})
+		return next(error)
 	}
 }
 
-const getQuoteById = async (req, res) => {
+const getQuoteById = async (req, res, next) => {
 	/*
 	#swagger.parameters['id'] = {
 		in: 'path',
@@ -43,7 +39,7 @@ const getQuoteById = async (req, res) => {
 	}
 	#swagger.responses[404] = {
 		description: 'Quote not found.',
-		schema: { $ref: '#/definitions/Message' }
+		schema: { $ref: '#/definitions/Error' }
 	}
 	#swagger.responses[500] = {
 		description: 'Unexpected database or server error.',
@@ -65,20 +61,16 @@ const getQuoteById = async (req, res) => {
 			.findOne({ _id: new ObjectId(id) })
 
 		if (!quote) {
-			return res.status(404).json({ message: 'Quote not found' })
+			return res.status(404).json({ error: 'Quote not found' })
 		}
 
 		return res.status(200).json(quote)
 	} catch (error) {
-		console.error('Error fetching quote:', error)
-
-		return res.status(500).json({
-			error: 'An unexpected error occurred while fetching the quote.',
-		})
+		return next(error)
 	}
 }
 
-const createQuote = async (req, res) => {
+const createQuote = async (req, res, next) => {
 	/* #swagger.parameters['body'] = {
   in: 'body',
   required: true,
@@ -96,7 +88,7 @@ const createQuote = async (req, res) => {
 		if (!book) {
 			return res
 				.status(400)
-				.json({ message: 'bookId must reference an existing book.' })
+				.json({ error: 'bookId must reference an existing book.' })
 		}
 		const topicIds = req.body.topicIds?.map((id) => new ObjectId(id))
 
@@ -130,15 +122,11 @@ const createQuote = async (req, res) => {
 
 		return res.status(201).json(response)
 	} catch (error) {
-		console.error('Error creating quote:', error)
-
-		return res.status(500).json({
-			error: 'An unexpected error occurred while creating the quote.',
-		})
+		return next(error)
 	}
 }
 
-const updateQuote = async (req, res) => {
+const updateQuote = async (req, res, next) => {
 	/* #swagger.parameters['body'] = {
   in: 'body',
   required: true,
@@ -163,7 +151,7 @@ const updateQuote = async (req, res) => {
 		if (!book) {
 			return res
 				.status(400)
-				.json({ message: 'bookId must reference an existing book.' })
+				.json({ error: 'bookId must reference an existing book.' })
 		}
 		const topicIds = req.body.topicIds?.map((id) => new ObjectId(id))
 
@@ -192,31 +180,31 @@ const updateQuote = async (req, res) => {
 			.updateOne({ _id: quoteId }, { $set: quote })
 
 		if (result.matchedCount === 0) {
-			return res.status(404).json({ message: 'Quote not found' })
+			return res.status(404).json({ error: 'Quote not found' })
 		}
 
 		return res.status(200).json({
 			message: 'Quote updated successfully',
 		})
 	} catch (error) {
-		console.error('Error updating quote:', error)
-
-		return res.status(500).json({
-			error: 'An unexpected error occurred while updating the quote.',
-		})
+		return next(error)
 	}
 }
 
-const deleteQuote = async (req, res) => {
-	const quoteId = new ObjectId(req.params.id)
-	const result = await mongodb
-		.getDb()
-		.collection('Quotes')
-		.deleteOne({ _id: quoteId })
-	if (result.deletedCount === 0) {
-		return res.status(404).json({ message: 'Quote not found' })
+const deleteQuote = async (req, res, next) => {
+	try {
+		const quoteId = new ObjectId(req.params.id)
+		const result = await mongodb
+			.getDb()
+			.collection('Quotes')
+			.deleteOne({ _id: quoteId })
+		if (result.deletedCount === 0) {
+			return res.status(404).json({ error: 'Quote not found' })
+		}
+		res.status(200).json({ message: 'Quote deleted successfully' })
+	} catch (error) {
+		return next(error)
 	}
-	res.status(200).json({ message: 'Quote deleted successfully' })
 }
 
 module.exports = {
