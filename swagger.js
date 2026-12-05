@@ -27,30 +27,29 @@ const doc = {
 	info: {
 		title: 'BookQuotes API',
 		description: `
-    BookQuotes is a REST API for exploring books and authors through quotes and the ideas behind them.
+			BookQuotes is a REST API for exploring authors, books, quotes, and topics.
 
-    Authentication:
-    Public users can retrieve and explore the library's information through the API.
-    Authenticated users can add, update, and delete library resources.
+			Current authentication status:
+			Authentication is not yet implemented in this version. 
+			All resource routes currently allow requests without signing in.
 
-    User authentication and account management are handled through Auth0's hosted login using express-openid-connect. The application maintains an authenticated session after succssful login.
+			Resources:
+			Authors, books, quotes, and topics support retrieval, creation, updates, and deletion.
 
-    Authors:
-    Users can retrive information about authors.
-    Authenticated users can create, read, update, and delete authors.
+			Relationships:
+			Referenced authors, books, and topics must exist. 
+			Example IDs in this documentation are placeholders; replace them with IDs returned by the API.
 
-    Books:
-    Users can retrive information about books.
-    Authenticated users can create, read, update, and delete books.
+			Deletion restrictions:
+			Authors cannot be deleted while books reference them.
+			Books cannot be deleted while quotes reference them.
+			Topics cannot be deleted while authors, books, or quotes reference them.
 
-    Quotes:
-    Users can retrive information about quotes.
-    Authenticated users can create, read, update, and delete quotes.
-
-    Topics:
-    Topics provide information for exploring ideas connected to authors, books, and quotes.
-    Topics are read-only for all users and are publicly readable through the topics endpoint.
-    `,
+			Request validation:
+			Request bodies reject unknown fields. 
+			Required text fields must contain non-whitespace characters. 
+			Validation errors may include a details array.
+			`,
 	},
 
 	// Use hostname and protocol for current deployed environment.
@@ -61,6 +60,12 @@ const doc = {
 			type: 'object',
 			required: ['name'],
 			properties: {
+				_id: {
+					type: 'string',
+					readOnly: true,
+					description: 'MongoDB ID returned with the author.',
+					example: '507f1f77bcf86cd799439011',
+				},
 				name: {
 					type: 'string',
 					minLength: 1,
@@ -75,13 +80,13 @@ const doc = {
 					type: 'string',
 					format: 'date-time',
 					'x-nullable': true,
-					example: '1547-09-29',
+					example: '1547-09-29T00:00:00.000Z',
 				},
 				deathDate: {
 					type: 'string',
 					format: 'date-time',
 					'x-nullable': true,
-					example: '1616-04-22',
+					example: '1616-04-22T00:00:00.000Z',
 				},
 				topicIds: {
 					type: 'array',
@@ -96,6 +101,12 @@ const doc = {
 			type: 'object',
 			required: ['authorId', 'title'],
 			properties: {
+				_id: {
+					type: 'string',
+					readOnly: true,
+					description: 'MongoDB ID returned with the book.',
+					example: '507f1f77bcf86cd799439012',
+				},
 				authorId: {
 					type: 'string',
 					pattern: '^[a-fA-F0-9]{24}$',
@@ -111,11 +122,11 @@ const doc = {
 					type: 'string',
 					format: 'date-time',
 					'x-nullable': true,
-					example: '1605-01-01',
+					example: '1605-01-01T00:00:00.000Z',
 				},
 				pageCount: {
 					type: 'integer',
-					minimum: 0,
+					minimum: 1,
 					example: 950,
 				},
 				description: {
@@ -141,6 +152,12 @@ const doc = {
 			type: 'object',
 			required: ['bookId', 'quote'],
 			properties: {
+				_id: {
+					type: 'string',
+					readOnly: true,
+					description: 'MongoDB ID returned with the quote.',
+					example: '507f1f77bcf86cd799439014',
+				},
 				bookId: {
 					type: 'string',
 					pattern: '^[a-fA-F0-9]{24}$',
@@ -170,7 +187,7 @@ const doc = {
 
 		Topic: {
 			type: 'object',
-			required: ['_id', 'name', 'definition'],
+			required: ['name', 'definition'],
 			properties: {
 				_id: {
 					type: 'string',
@@ -197,8 +214,13 @@ const doc = {
 			properties: {
 				error: {
 					type: 'string',
-					example:
-						'Invalid topic ID. Use a 24-character hexadecimal MongoDB ID.',
+					example: 'Invalid ID.',
+				},
+				details: {
+					type: 'array',
+					items: { type: 'string' },
+					description: 'Additional details when request-body validation fails.',
+					example: ['"name" is required'],
 				},
 			},
 		},
@@ -208,7 +230,7 @@ const doc = {
 			properties: {
 				message: {
 					type: 'string',
-					example: 'Topic not found',
+					example: 'Author updated successfully',
 				},
 			},
 		},

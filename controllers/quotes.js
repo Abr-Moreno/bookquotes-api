@@ -3,8 +3,10 @@ const ObjectId = require('mongodb').ObjectId
 
 const getAllQuotes = async (req, res, next) => {
 	/*
+	#swagger.tags = ['Quotes']
+	#swagger.summary = 'Get all quotes'
 	#swagger.responses[200] = {
-		description: 'All quotes.',
+		description: 'All quotes. Returns an empty array if none exist.',
 		schema: [{ $ref: '#/definitions/Quote' }]
 	}
 	#swagger.responses[500] = {
@@ -29,6 +31,8 @@ const getQuoteById = async (req, res, next) => {
 		type: 'string',
 		description: 'A 24-character hexadecimal MongoDB quote ID.'
 	}
+	#swagger.tags = ['Quotes']
+	#swagger.summary = 'Get a quote by ID'
 	#swagger.responses[200] = {
 		description: 'The requested quote.',
 		schema: { $ref: '#/definitions/Quote' }
@@ -71,14 +75,31 @@ const getQuoteById = async (req, res, next) => {
 }
 
 const createQuote = async (req, res, next) => {
-	/* #swagger.parameters['body'] = {
-  in: 'body',
-  required: true,
-  description: 'The quote to create.',
-  schema: { $ref: '#/definitions/Quote' }
-	
-} */
-
+	/*
+	#swagger.tags = ['Quotes']
+	#swagger.summary = 'Create a quote'
+	#swagger.parameters['body'] = {
+			in: 'body',
+			required: true,
+			description: 'The quote to create. bookId must reference an existing book. Any topicIds must reference existing topics.',
+			schema: { $ref: '#/definitions/Quote' }
+	}
+	#swagger.responses[201] = {
+			description: 'Quote created. Returns confirmation and the new quote ID.',
+			schema: {
+					acknowledged: true,
+					insertedId: '507f1f77bcf86cd799439014'
+			}
+	}
+	#swagger.responses[400] = {
+			description: 'Invalid quote data or a referenced book or topic does not exist.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	#swagger.responses[500] = {
+			description: 'Unable to create the quote or an unexpected server error.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	*/
 	try {
 		const bookId = new ObjectId(req.body.bookId)
 		const book = await mongodb
@@ -127,14 +148,40 @@ const createQuote = async (req, res, next) => {
 }
 
 const updateQuote = async (req, res, next) => {
-	/* #swagger.parameters['body'] = {
-  in: 'body',
-  required: true,
-  description: 'The quote to update.',
-  schema: { $ref: '#/definitions/Quote' }
-	
-} */
-
+	/*
+	#swagger.tags = ['Quotes']
+	#swagger.summary = 'Update a quote'
+	#swagger.parameters['id'] = {
+			in: 'path',
+			required: true,
+			type: 'string',
+			description: 'A 24-character hexadecimal MongoDB quote ID.'
+	}
+	#swagger.parameters['body'] = {
+			in: 'body',
+			required: true,
+			description: 'The quote to update. bookId and quote are required. Omit topicIds to keep the current topics, or send an empty array to clear them. Referenced books and topics must exist.',
+			schema: { $ref: '#/definitions/Quote' }
+	}
+	#swagger.responses[200] = {
+			description: 'Quote updated successfully.',
+			schema: {
+					message: 'Quote updated successfully'
+			}
+	}
+	#swagger.responses[400] = {
+			description: 'Invalid quote ID, invalid quote data, or a referenced book or topic does not exist.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	#swagger.responses[404] = {
+			description: 'Quote not found.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	#swagger.responses[500] = {
+			description: 'Unexpected database or server error.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	*/
 	if (!ObjectId.isValid(req.params.id)) {
 		return res.status(400).json({
 			error: 'Invalid quote ID. Use a 24-character hexadecimal MongoDB ID.',
@@ -192,6 +239,34 @@ const updateQuote = async (req, res, next) => {
 }
 
 const deleteQuote = async (req, res, next) => {
+	/*
+	#swagger.tags = ['Quotes']
+	#swagger.summary = 'Delete a quote'
+	#swagger.parameters['id'] = {
+			in: 'path',
+			required: true,
+			type: 'string',
+			description: 'A 24-character hexadecimal MongoDB quote ID.'
+	}
+	#swagger.responses[200] = {
+			description: 'Quote deleted successfully.',
+			schema: {
+					message: 'Quote deleted successfully'
+			}
+	}
+	#swagger.responses[400] = {
+			description: 'Invalid ID format.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	#swagger.responses[404] = {
+			description: 'Quote not found.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	#swagger.responses[500] = {
+			description: 'Unexpected database or server error.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	*/
 	try {
 		const quoteId = new ObjectId(req.params.id)
 		const result = await mongodb
