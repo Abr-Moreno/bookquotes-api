@@ -2,6 +2,18 @@ const mongodb = require('../db/connect')
 const ObjectId = require('mongodb').ObjectId
 
 const getAllAuthors = async (req, res, next) => {
+	/*
+	#swagger.tags = ['Authors']
+	#swagger.summary = 'Get all authors'
+	#swagger.responses[200] = {
+			description: 'All authors. Returns an empty array if none exist.',
+			schema: [{ $ref: '#/definitions/Author' }]
+	}
+	#swagger.responses[500] = {
+			description: 'Unexpected database or server error.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	*/
 	try {
 		const authors = await mongodb.getDb().collection('Authors').find().toArray()
 		return res.status(200).json(authors)
@@ -11,6 +23,32 @@ const getAllAuthors = async (req, res, next) => {
 }
 
 const getAuthorById = async (req, res, next) => {
+	/*
+	#swagger.tags = ['Authors']
+	#swagger.summary = 'Get an author by ID'
+	#swagger.parameters['id'] = {
+			in: 'path',
+			required: true,
+			type: 'string',
+			description: 'A 24-character hexadecimal MongoDB author ID.'
+	}
+	#swagger.responses[200] = {
+			description: 'The requested author.',
+			schema: { $ref: '#/definitions/Author' }
+	}
+	#swagger.responses[400] = {
+			description: 'Invalid ID format.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	#swagger.responses[404] = {
+			description: 'Author not found.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	#swagger.responses[500] = {
+			description: 'Unexpected database or server error.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	*/
 	try {
 		const authorId = new ObjectId(req.params.id)
 		const author = await mongodb
@@ -30,6 +68,15 @@ const getAuthorById = async (req, res, next) => {
 
 const createAuthor = async (req, res, next) => {
 	/*
+	#swagger.tags = ['Authors']
+	#swagger.summary = 'Create an author'
+	#swagger.responses[201] = {
+    description: 'Author created. Returns confirmation and the new author ID.',
+    schema: {
+        acknowledged: true,
+        insertedId: '507f1f77bcf86cd799439011'
+    }
+	}
 	#swagger.parameters['body'] = {
 		in: 'body',
 		required: true,
@@ -86,6 +133,14 @@ const createAuthor = async (req, res, next) => {
 
 const updateAuthor = async (req, res, next) => {
 	/*
+	#swagger.tags = ['Authors']
+	#swagger.summary = 'Update an author'
+	#swagger.parameters['id'] = {
+			in: 'path',
+			required: true,
+			type: 'string',
+			description: 'A 24-character hexadecimal MongoDB author ID.'
+	}
 	#swagger.parameters['body'] = {
 		in: 'body',
 		required: true,
@@ -143,6 +198,43 @@ const updateAuthor = async (req, res, next) => {
 }
 
 const deleteAuthor = async (req, res, next) => {
+	/*
+	#swagger.tags = ['Authors']
+	#swagger.summary = 'Delete an author'
+	#swagger.description = 'Deletes an author only when no books reference them.'
+	#swagger.parameters['id'] = {
+			in: 'path',
+			required: true,
+			type: 'string',
+			description: 'A 24-character hexadecimal MongoDB author ID.'
+	}
+	#swagger.responses[200] = {
+			description: 'Author deleted successfully.',
+			schema: {
+					message: 'Author deleted successfully'
+			}
+	}
+	#swagger.responses[400] = {
+			description: 'Invalid ID format.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	#swagger.responses[404] = {
+			description: 'Author not found.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	#swagger.responses[409] = {
+			description: 'Cannot delete this author because books reference them.',
+			schema: {
+					error: 'Cannot delete a referenced record.',
+					referencedBy: 'Books',
+					dependentCount: 2
+			}
+	}
+	#swagger.responses[500] = {
+			description: 'Unexpected database or server error.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	*/
 	try {
 		const authorId = new ObjectId(req.params.id)
 		const result = await mongodb

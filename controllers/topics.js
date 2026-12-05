@@ -3,9 +3,11 @@ const ObjectId = require('mongodb').ObjectId
 
 const getAllTopics = async (req, res, next) => {
 	/*
+	#swagger.tags = ['Topics']
+	#swagger.summary = 'Get all topics'
 	#swagger.responses[200] = {
-		description: 'All topics.',
-		schema: [{ $ref: '#/definitions/Topic' }]
+	description: 'All topics. Returns an empty array if none exist.',
+	schema: [{ $ref: '#/definitions/Topic' }]
 	}
 	#swagger.responses[500] = {
 		description: 'Unexpected database or server error.',
@@ -23,6 +25,8 @@ const getAllTopics = async (req, res, next) => {
 
 const getTopicById = async (req, res, next) => {
 	/*
+	#swagger.tags = ['Topics']
+	#swagger.summary = 'Get a topic by ID'	
 	#swagger.parameters['id'] = {
 		in: 'path',
 		required: true,
@@ -71,13 +75,31 @@ const getTopicById = async (req, res, next) => {
 }
 
 const createTopic = async (req, res, next) => {
-	/* #swagger.parameters['body'] = {
-  in: 'body',
-  required: true,
-  description: 'The topic to create.',
-  schema: { $ref: '#/definitions/Topic' }
-	
-} */
+	/*
+	#swagger.tags = ['Topics']
+	#swagger.summary = 'Create a topic'
+	#swagger.parameters['body'] = {
+			in: 'body',
+			required: true,
+			description: 'The topic to create. name and definition are required.',
+			schema: { $ref: '#/definitions/Topic' }
+	}
+	#swagger.responses[201] = {
+			description: 'Topic created. Returns confirmation and the new topic ID.',
+			schema: {
+					acknowledged: true,
+					insertedId: '507f1f77bcf86cd799439013'
+			}
+	}
+	#swagger.responses[400] = {
+			description: 'Invalid topic data.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	#swagger.responses[500] = {
+			description: 'Unable to create the topic or an unexpected server error.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	*/
 	try {
 		const topic = {
 			name: req.body.name,
@@ -95,13 +117,40 @@ const createTopic = async (req, res, next) => {
 }
 
 const updateTopic = async (req, res, next) => {
-	/* #swagger.parameters['body'] = {
-  in: 'body',
-  required: true,
-  description: 'The topic to update.',
-  schema: { $ref: '#/definitions/Topic' }
-	
-} */
+	/*
+	#swagger.tags = ['Topics']
+	#swagger.summary = 'Update a topic'
+	#swagger.parameters['id'] = {
+			in: 'path',
+			required: true,
+			type: 'string',
+			description: 'A 24-character hexadecimal MongoDB topic ID.'
+	}
+	#swagger.parameters['body'] = {
+			in: 'body',
+			required: true,
+			description: 'The topic to update. Both name and definition are required.',
+			schema: { $ref: '#/definitions/Topic' }
+	}
+	#swagger.responses[200] = {
+			description: 'Topic updated successfully.',
+			schema: {
+					message: 'Topic updated successfully'
+			}
+	}
+	#swagger.responses[400] = {
+			description: 'Invalid topic ID or invalid topic data.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	#swagger.responses[404] = {
+			description: 'Topic not found.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	#swagger.responses[500] = {
+			description: 'Unexpected database or server error.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	*/
 	try {
 		const userId = new ObjectId(req.params.id)
 
@@ -120,6 +169,43 @@ const updateTopic = async (req, res, next) => {
 }
 
 const deleteTopic = async (req, res, next) => {
+	/*
+	#swagger.tags = ['Topics']
+	#swagger.summary = 'Delete a topic'
+	#swagger.description = 'Deletes a topic only when no authors, books, or quotes reference it.'
+	#swagger.parameters['id'] = {
+			in: 'path',
+			required: true,
+			type: 'string',
+			description: 'A 24-character hexadecimal MongoDB topic ID.'
+	}
+	#swagger.responses[200] = {
+			description: 'Topic deleted successfully.',
+			schema: {
+					message: 'Topic deleted successfully'
+			}
+	}
+	#swagger.responses[400] = {
+			description: 'Invalid ID format.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	#swagger.responses[404] = {
+			description: 'Topic not found.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	#swagger.responses[409] = {
+			description: 'Cannot delete this topic because authors, books, or quotes reference it. referencedBy identifies the first collection with a dependency; dependentCount counts matches for that dependency check.',
+			schema: {
+					error: 'Cannot delete a referenced record.',
+					referencedBy: 'Authors',
+					dependentCount: 2
+			}
+	}
+	#swagger.responses[500] = {
+			description: 'Unexpected database or server error.',
+			schema: { $ref: '#/definitions/Error' }
+	}
+	*/
 	try {
 		const userId = new ObjectId(req.params.id)
 		const result = await mongodb
