@@ -14,6 +14,8 @@
 =====================================================================
 =====================================================================*/
 
+const requireApiAuth = require('../middleware/requireApiAuth');
+
 // Needed to create a router
 const express = require('express');
 
@@ -37,6 +39,8 @@ router.get('/', quotesController.getAllQuotes);
 
 // GET a single quote by ID
 router.get('/:id', validateId, quotesController.getQuoteById);
+
+router.use(requireApiAuth);
 
 // POST a new quote
 router.post('/', validateQuote, quotesController.createQuote);
