@@ -11,6 +11,9 @@
 =====================================================================
 =====================================================================*/
 
+const requireApiAuth = require('../middleware/requireApiAuth');
+const requireTopicAdmin = require('../middleware/requireTopicAdmin');
+
 // Needed to create a router
 const express = require('express');
 
@@ -36,6 +39,9 @@ router.get('/', topicsController.getAllTopics);
 
 // GET a single topic by ID
 router.get('/:id', validateId, topicsController.getTopicById);
+
+// Topics can only be modified by administrators
+router.use(requireApiAuth, requireTopicAdmin);
 
 // CREATE
 router.post(
