@@ -14,6 +14,8 @@
 =====================================================================
 =====================================================================*/
 
+const requireApiAuth = require('../middleware/requireApiAuth');
+
 // Needed to create a router
 const express = require('express');
 
@@ -39,6 +41,8 @@ router.get('/', booksController.getAllBooks);
 
 // GET a single book by ID
 router.get('/:id', validateId, booksController.getBookById);
+
+router.use(requireApiAuth);
 
 // POST a new book
 router.post('/', validateBook, booksController.createBook);
