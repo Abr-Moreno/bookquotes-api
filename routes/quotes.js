@@ -14,10 +14,10 @@
 =====================================================================
 =====================================================================*/
 
-const requireApiAuth = require('../middleware/requireApiAuth');
-
 // Needed to create a router
 const express = require('express');
+
+const requireApiAuth = require('../middleware/requireApiAuth');
 
 // Access to controllers/quotes.js file:
 const quotesController = require('../controllers/quotes');
@@ -34,13 +34,26 @@ const router = express.Router();
   ROUTES --> GET: all, GET: by ID, POST, PUT, DELETE
 ========================================================================*/
 
+/*=======================================================================
+  PUBLIC ROUTES
+========================================================================*/
+
 // GET all quotes
 router.get('/', quotesController.getAllQuotes);
 
 // GET a single quote by ID
 router.get('/:id', validateId, quotesController.getQuoteById);
 
+/*=======================================================================
+  AUTHENTICATION
+========================================================================*/
+
+// All routes registered below this point require authentication.
 router.use(requireApiAuth);
+
+/*=======================================================================
+  PROTECTED ROUTES
+========================================================================*/
 
 // POST a new quote
 router.post('/', validateQuote, quotesController.createQuote);

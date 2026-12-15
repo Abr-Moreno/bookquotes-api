@@ -14,10 +14,10 @@
 =====================================================================
 =====================================================================*/
 
-const requireApiAuth = require('../middleware/requireApiAuth');
-
 // Needed to create a router
 const express = require('express');
+
+const requireApiAuth = require('../middleware/requireApiAuth');
 
 // Access to controllers/authors.js file:
 const authorsController = require('../controllers/authors');
@@ -27,23 +27,36 @@ const validateId = require('../middleware/validateId');
 // Joi validation for incoming Author request bodies
 const validateAuthor = require('../middleware/validateAuthor');
 
+const preventDelete = require('../middleware/preventDependentDelete');
+
 // Creates a router object to define authors routes
 const router = express.Router();
-
-const preventDelete = require('../middleware/preventDependentDelete');
 
 
 /*=======================================================================
   ROUTES --> GET: all, GET: by ID, POST, PUT, DELETE
 ========================================================================*/
 
-// GET all authors
+/*=======================================================================
+  PUBLIC ROUTES
+========================================================================*/
+
+// GET all authors (public)
 router.get('/', authorsController.getAllAuthors);
 
-// GET a single author by ID
+// GET a single author by ID (public)
 router.get('/:id', validateId, authorsController.getAuthorById);
 
+/*=======================================================================
+  AUTHENTICATION
+========================================================================*/
+
+// All routes registered below this point require authentication.
 router.use(requireApiAuth);
+
+/*=======================================================================
+  PROTECTED ROUTES
+========================================================================*/
 
 // POST a new author
 router.post('/', validateAuthor, authorsController.createAuthor);
@@ -53,12 +66,12 @@ router.put('/:id', validateId, validateAuthor, authorsController.updateAuthor);
 
 // DELETE an author (by ID)
 router.delete(
-    '/:id',
-    validateId,
-    preventDelete('Authors', [
-        { collection: 'Books', field: 'authorId' }
-    ]),
-    authorsController.deleteAuthor
+  '/:id',
+  validateId,
+  preventDelete('Authors', [
+    { collection: 'Books', field: 'authorId' }
+  ]),
+  authorsController.deleteAuthor
 );
 
 

@@ -21,6 +21,16 @@
         }
       }
     },
+    "/api-docs/": {
+      "get": {
+        "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/authors/": {
       "get": {
         "tags": [
@@ -91,6 +101,9 @@
             "schema": {
               "$ref": "#/definitions/Error"
             }
+          },
+          "401": {
+            "description": "Unauthorized"
           },
           "500": {
             "description": "Unable to create the author or an unexpected server error.",
@@ -181,6 +194,9 @@
               "$ref": "#/definitions/Error"
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "404": {
             "description": "Author not found.",
             "schema": {
@@ -231,6 +247,9 @@
             "schema": {
               "$ref": "#/definitions/Error"
             }
+          },
+          "401": {
+            "description": "Unauthorized"
           },
           "404": {
             "description": "Author not found.",
@@ -341,6 +360,9 @@
               "$ref": "#/definitions/Error"
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "500": {
             "description": "Unable to create the book or an unexpected server error.",
             "schema": {
@@ -439,6 +461,9 @@
               "$ref": "#/definitions/Error"
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "404": {
             "description": "Book not found.",
             "schema": {
@@ -489,6 +514,9 @@
             "schema": {
               "$ref": "#/definitions/Error"
             }
+          },
+          "401": {
+            "description": "Unauthorized"
           },
           "404": {
             "description": "Book not found.",
@@ -599,6 +627,9 @@
               "$ref": "#/definitions/Error"
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "500": {
             "description": "Unable to create the quote or an unexpected server error.",
             "schema": {
@@ -697,6 +728,9 @@
               "$ref": "#/definitions/Error"
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "404": {
             "description": "Quote not found.",
             "schema": {
@@ -748,6 +782,9 @@
               "$ref": "#/definitions/Error"
             }
           },
+          "401": {
+            "description": "Unauthorized"
+          },
           "404": {
             "description": "Quote not found.",
             "schema": {
@@ -785,57 +822,6 @@
           },
           "500": {
             "description": "Unexpected database or server error.",
-            "schema": {
-              "$ref": "#/definitions/Error"
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Topics"
-        ],
-        "summary": "Create a topic",
-        "description": "",
-        "parameters": [
-          {
-            "name": "body",
-            "in": "body",
-            "required": true,
-            "description": "The topic to create. name and definition are required.",
-            "schema": {
-              "$ref": "#/definitions/Topic"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Topic created. Returns confirmation and the new topic ID.",
-            "schema": {
-              "type": "object",
-              "properties": {
-                "acknowledged": {
-                  "type": "boolean",
-                  "example": true
-                },
-                "insertedId": {
-                  "type": "string",
-                  "example": "507f1f77bcf86cd799439013"
-                }
-              },
-              "xml": {
-                "name": "main"
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid topic data.",
-            "schema": {
-              "$ref": "#/definitions/Error"
-            }
-          },
-          "500": {
-            "description": "Unable to create the topic or an unexpected server error.",
             "schema": {
               "$ref": "#/definitions/Error"
             }
@@ -883,150 +869,6 @@
             "schema": {
               "$ref": "#/definitions/Error"
             }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Topics"
-        ],
-        "summary": "Update a topic",
-        "description": "",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "type": "string",
-            "description": "A 24-character hexadecimal MongoDB topic ID."
-          },
-          {
-            "name": "body",
-            "in": "body",
-            "required": true,
-            "description": "The topic to update. Both name and definition are required.",
-            "schema": {
-              "$ref": "#/definitions/Topic"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Topic updated successfully.",
-            "schema": {
-              "type": "object",
-              "properties": {
-                "message": {
-                  "type": "string",
-                  "example": "Topic updated successfully"
-                }
-              },
-              "xml": {
-                "name": "main"
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid topic ID or invalid topic data.",
-            "schema": {
-              "$ref": "#/definitions/Error"
-            }
-          },
-          "404": {
-            "description": "Topic not found.",
-            "schema": {
-              "$ref": "#/definitions/Error"
-            }
-          },
-          "500": {
-            "description": "Unexpected database or server error.",
-            "schema": {
-              "$ref": "#/definitions/Error"
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "Topics"
-        ],
-        "summary": "Delete a topic",
-        "description": "Deletes a topic only when no authors, books, or quotes reference it.",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "type": "string",
-            "description": "A 24-character hexadecimal MongoDB topic ID."
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Topic deleted successfully.",
-            "schema": {
-              "type": "object",
-              "properties": {
-                "message": {
-                  "type": "string",
-                  "example": "Topic deleted successfully"
-                }
-              },
-              "xml": {
-                "name": "main"
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid ID format.",
-            "schema": {
-              "$ref": "#/definitions/Error"
-            }
-          },
-          "404": {
-            "description": "Topic not found.",
-            "schema": {
-              "$ref": "#/definitions/Error"
-            }
-          },
-          "409": {
-            "description": "Cannot delete this topic because authors, books, or quotes reference it. referencedBy identifies the first collection with a dependency; dependentCount counts matches for that dependency check.",
-            "schema": {
-              "type": "object",
-              "properties": {
-                "error": {
-                  "type": "string",
-                  "example": "Cannot delete a referenced record."
-                },
-                "referencedBy": {
-                  "type": "string",
-                  "example": "Authors"
-                },
-                "dependentCount": {
-                  "type": "number",
-                  "example": 2
-                }
-              },
-              "xml": {
-                "name": "main"
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected database or server error.",
-            "schema": {
-              "$ref": "#/definitions/Error"
-            }
-          }
-        }
-      }
-    },
-    "/api-docs/": {
-      "get": {
-        "description": "",
-        "responses": {
-          "default": {
-            "description": ""
           }
         }
       }
