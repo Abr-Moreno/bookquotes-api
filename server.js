@@ -3,6 +3,9 @@ const { MongoClient } = require('mongodb');
 
 const express = require('express');
 
+// Imports configured Auth0 authentication middleware.
+const authMiddleware = require('./middleware/auth');
+
 // Imports the database connection module.
 const mongodb = require('./db/connect');
 
@@ -19,9 +22,12 @@ const swaggerRoute = require('./routes/swagger');
 // Creates the Express application through the express() function.
 const app = express();
 
+// Swagger documentation route @ /api-docs
+app.use('/api-docs', swaggerRoute);
+
 // Registers Auth0 authentication middleware globally.
-// Making authentication available throughout the application.
-//app.use(authMiddleware);
+// Makes authentication available throughout the application.
+app.use(authMiddleware);
 
 // Middleware to parse JSON bodies in requests:
 app.use(express.json());
@@ -38,49 +44,47 @@ app.use('/authors', authorsRoutes);
 app.use('/books', booksRoutes);
 app.use('/quotes', quotesRoutes);
 app.use('/topics', topicsRoutes);
-// Swagger documentation route @ /api-docs
-app.use('/api-docs', swaggerRoute);
 
 
 /* ==========================================
    404 - Unknown routes
 ========================================== */
 app.use((req, res) => {
-    res.status(404).json({
-        error: 'Route not found.'
-    });
+  res.status(404).json({
+    error: 'Route not found.'
+  });
 });
 
 /* ==========================================
    Centralized error handling
 ========================================== */
 app.use((err, req, res, next) => {
-    console.error('API Error:', err);
+  console.error('API Error:', err);
 
-    // Let Express handle responses already started.
-    if (res.headersSent) {
-        return next(err);
-    }
+  // Let Express handle responses already started.
+  if (res.headersSent) {
+    return next(err);
+  }
 
-    let status = err.status || err.statusCode || 500;
+  let status = err.status || err.statusCode || 500;
 
-    // MongoDB document validation failure
-    if (err.code === 121) {
-        status = 400;
-    }
+  // MongoDB document validation failure
+  if (err.code === 121) {
+    status = 400;
+  }
 
-    if (!Number.isInteger(status) ||
-        status < 400 || status > 599) {
-        status = 500;
-    }
+  if (!Number.isInteger(status) ||
+    status < 400 || status > 599) {
+    status = 500;
+  }
 
-    res.status(status).json({
-        error: status === 500
-            ? 'Internal server error.'
-            : err.code === 121
-                ? 'Document failed database validation.'
-                : err.message || 'Request failed.'
-    });
+  res.status(status).json({
+    error: status === 500
+      ? 'Internal server error.'
+      : err.code === 121
+        ? 'Document failed database validation.'
+        : err.message || 'Request failed.'
+  });
 });
 
 
